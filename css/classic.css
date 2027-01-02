@@ -1,0 +1,913 @@
+/* The one stylesheet. The tokens come first, then one part of the site after another.
+   The colours and sizes that the parts share are all in part 1: change the look there. Two
+   things don't follow them. Words over a scene are white that is turned round against what is
+   behind them, so they are the opposite of the ground, and the live figures have their own
+   colours in js/plots.js.
+   "Narrow" is a window under 60rem (960 px): one column, and a header that scrolls away. */
+
+/* ---- 1. tokens ----------------------------------------------------------- */
+@font-face {
+  font-family: "Mona Sans";
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  src: url("../vendor/mona-sans.woff2") format("woff2");
+}
+:root {
+  color-scheme: only light;         /* "dark theme for websites" in a browser would turn half of it */
+
+  --paper:  #EDEDEB;                /* light ground */
+  --night:  #111113;                /* dark ground */
+  --ink:    #0E0E10;                /* text on the light ground */
+  --accent: #FFD60A;                /* yellow: behind selected text, and behind the letters of a skill without a picture */
+
+  /* what every part draws with. The dark parts swap all four, below. */
+  --ground: var(--paper);
+  --text:   var(--ink);
+  --quiet:  #6B6B6A;                /* small grey text: 4.5:1 on its ground */
+  --line:   rgb(14 14 16 / 0.18);   /* hairlines */
+
+  --font: "Mona Sans", "Helvetica Neue", Arial, sans-serif;
+  --bold: 650;
+
+  /* sizes: the smallest, what follows the width of the window, the largest. The number
+     behind each is what it comes to in a window 1600 px wide. */
+  --t-small: clamp(0.8125rem, 0.5rem + 0.4vw, 1.0625rem);   /* 14: captions, second lines */
+  --t-ui:    clamp(1rem, 0.45rem + 0.75vw, 1.5rem);         /* 19: interface and body text */
+  --t-list:  clamp(1.125rem, 0.5rem + 1vw, 2rem);           /* 24: project titles */
+  --t-text:  clamp(1.25rem, 0.28rem + 1.72vw, 2.75rem);     /* 32: text to read, headings */
+  --t-line:  max(min(7vw, 2.25rem), min(0.6rem + 3.4vw, 6rem));   /* 64: the contact list */
+  --t-huge:  clamp(2.25rem, 1rem + 7vw, 12rem);             /* 128: skills, page titles */
+  --row:     max(1.4em, 1.5rem);    /* a line of interface text, so that no link is lower than 24 px */
+
+  --margin: max(0.875rem, 2vw);                     /* 32: edge of the page */
+  --nav:    calc(var(--margin) + 6 * var(--t-ui));  /* what the navigation takes on the right */
+  --column: max(26vw, 19rem);                       /* 416: where the reading column starts */
+  --side:   var(--nav);                             /* what that column leaves free on the right */
+}
+@media (max-width: 59.99rem) {
+  :root { --column: var(--margin); --side: var(--margin); }
+}
+
+.skills, .state, .foot {
+  --ground: var(--night);
+  --text:   var(--paper);
+  --quiet:  #A6A6A8;
+  --line:   rgb(237 237 235 / 0.26);
+}
+
+/* ---- 2. basics ------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: #868683 var(--paper); }
+/* Windows always shows the scrollbar, so it stands on the same ground as the page: show.js sets .dark */
+html.dark, html.flat:is([data-at="skills"], [data-at="state"], [data-at="foot"]) { scrollbar-color: #66666b var(--night); }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font: 450 var(--t-ui)/1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+h1, h2, h3, p, ol, ul, figure { margin: 0; padding: 0; font: inherit; }
+p { text-wrap: pretty; }
+ol, ul { list-style: none; }
+i { font-style: normal; }
+b, strong { font-weight: var(--bold); }
+img, video, canvas { display: block; max-width: 100%; }
+img, video { height: auto; }
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+/* A phone makes the whole page wider when something sticks out of it, and the name does so for a moment when the phone is turned */
+main { overflow-x: clip; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+[tabindex="-1"]:focus { outline: none; }        /* a section that bar.js has moved the focus to */
+::selection { background: var(--accent); color: var(--ink); }
+
+.quiet { color: var(--quiet); }
+.go { font-weight: var(--bold); }               /* the one link to press */
+.sr {                                           /* only for screen readers */
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.skip {                                         /* appears when the keyboard reaches it */
+  position: fixed; top: 0; left: 0; z-index: 30;
+  padding: 1em var(--margin);
+  background: var(--ink); color: var(--paper);
+}
+.skip:not(:focus) { transform: translateY(-101%); }
+.skip:focus { outline-offset: -6px; }
+
+/* links have no underline at rest, apart from those inside running text */
+:is(.hero__intro, .skill__line, .about__text, .lede, .body-copy) a:not(.go) {
+  text-decoration: underline 1px;
+  text-underline-offset: 0.2em;
+}
+@media (hover: hover) {
+  a:hover, button:hover, .doc:hover .doc__t { text-decoration: underline 1px; text-underline-offset: 0.2em; }
+  /* where links stand in a list, the others step back instead */
+  :is(.bar__nav, .places, .work__list, .contact__list) a:hover, .doc:hover { text-decoration: none; }
+  :is(.bar__nav, .places, .work__list, .contact__list):has(a:hover) a:not(:hover) { color: var(--quiet); }
+  .work__list:has(a:hover) a:not(:hover) .work__pic { opacity: 0.4; }
+}
+:is(.bar__nav, .places, .work__list, .contact__list) a, .work__pic { transition: color 0.3s, opacity 0.3s; }
+
+/* a web address in a text is one very long word. It may break anywhere, and doesn't widen the column it stands in */
+.hero__text, .skill__line, .about__text, .foot__text, .proj main { overflow-wrap: anywhere; }
+
+/* what one page draws over itself on the way to the next */
+#curtain {
+  position: fixed; inset: 0; z-index: 40;
+  background: var(--paper);
+  transform: scaleY(0); transform-origin: bottom;
+  pointer-events: none;
+}
+
+/* ---- 3. the bar: name and navigation, in the top corners ------------------ */
+.bar {
+  display: flex; align-items: flex-start;
+  font-weight: 490;                             /* as dark as the white letters of the home page look */
+  padding: calc(var(--margin) - 0.35em) var(--margin) 0;    /* the capitals start at the margin */
+  line-height: var(--row);
+}
+.bar__who > * { display: block; width: fit-content; }
+.bar__at { height: var(--row); overflow: hidden; color: var(--quiet); white-space: nowrap; }   /* one line high: bar.js rolls the next one in */
+.bar__at i { display: block; }
+.bar__nav { margin: 0 0.7em 0 auto; text-align: right; }
+.bar__nav a { position: relative; display: block; }
+:is(.bar__nav, .places) a:focus-visible { outline-offset: 1px; }      /* the names stand close together */
+.bar__nav a[aria-current="true"] { font-weight: var(--bold); }
+.bar__nav a[aria-current="true"]::after {
+  content: "";
+  position: absolute; right: -0.55em; top: 50%;
+  height: 0.9em; margin-top: -0.45em;
+  border-right: 1.5px solid;
+}
+
+/* On the home page it stays in place, in a white that turns into the opposite of what is
+   behind it: dark on paper, light on night. With the 3D scene the words of the hero do the
+   same. */
+.home .bar, .gl .hero {
+  --quiet: rgb(255 255 255 / 0.6);              /* over 4.5:1 on both grounds, once it has turned */
+  --bold: 600;                                  /* white letters are drawn heavier than dark ones, so these are set lighter */
+  color: #fff; font-weight: 400;
+  mix-blend-mode: difference;
+}
+.home .bar { position: fixed; inset: 0 0 auto; z-index: 10; pointer-events: none; }
+:is(.home .bar, .gl .hero, .show :is(.work__list, .skills__list, .contact__list, .foot__text)) ::selection { background: #fffffffe; color: #000; }     /* Safari thins a colour that is quite solid */
+.home .bar a { pointer-events: auto; }
+/* the introduction stands in the same corner, and so do the last words of the page: the
+   name shows in between */
+.home .bar__who { visibility: hidden; opacity: 0; transition: opacity 0.5s, visibility 0.5s; }
+@media (min-width: 60rem) {
+  [data-at]:not([data-at="hero"], [data-at="foot"]) .bar__who { visibility: visible; opacity: 1; }
+  .gl[data-at]:not([data-at="hero"]) .hero__intro { opacity: 0; transition-duration: 0.3s; }
+}
+@media (max-width: 59.99rem) {
+  .home .bar { position: absolute; }            /* no room beside the text: it scrolls away */
+}
+
+/* ---- 4. the giant name ----------------------------------------------------- */
+/* name.js measures the letters and sets --fit and --wide. Without it the size comes from the
+   number of letters, and a name with many wide ones takes two lines. */
+.name {
+  display: flex; flex-wrap: wrap; justify-content: space-between;
+  gap: 0.11em 4vw;
+  margin-inline: 2vw;
+  font-size: var(--fit, min(270vw / var(--chars), 42svh));
+  font-weight: 400;
+  font-stretch: var(--wide, 75%);
+  letter-spacing: -0.03em;
+  line-height: 0;
+  white-space: nowrap;
+}
+/* each line is as high as a capital, so that its lower edge is the baseline */
+.name span::before { content: ""; display: inline-block; height: 0.73em; }
+.name span:first-child { margin-left: -0.045em; }   /* the white at the left of a letter, so that the ink starts at the margin */
+
+@media (max-aspect-ratio: 899/1000) {            /* a tall window: a line for every word */
+  .name { margin-inline: max(2vw, 14px); font-size: var(--fit, min(213vw / var(--longest), 30svh)); }
+  .name span { flex-basis: 100%; }
+}
+
+/* ---- 5. hero ---------------------------------------------------------------- */
+.hero__text {
+  display: grid; grid-template: 1fr auto / minmax(0, 1fr) auto;
+  min-height: 100svh;
+  padding: calc(var(--margin) - 0.35em) 0 3.3svh;
+}
+.hero__intro {
+  grid-area: 1 / 1; place-self: start;
+  max-width: 17.5em;
+  margin: 0 var(--nav) 1.5rem var(--margin);
+  line-height: var(--row);
+}
+.hero__open { margin-top: var(--row); }
+.hero .name { grid-area: 2 / 1 / 3 / 3; }
+
+/* the experience: every company and society by name, under the heading of its kind. It stands below the navigation */
+.places { grid-area: 1 / 2; margin: max(23.8svh, 8.5em) var(--margin) 1.5rem 0; line-height: var(--row); text-align: right; text-wrap: balance; }
+.places h2 { font-size: var(--t-small); }
+.places ul + h2 { margin-top: 1.1em; }
+@media (max-height: 42rem) {
+  .places { margin-top: max(19svh, 7.4em); }
+  .places ul + h2 { margin-top: 0.6em; }
+}
+@media (max-aspect-ratio: 899/1000), (max-width: 34.99rem) {
+  /* a tall window: above the name, and left of the column of cards, if there is one */
+  .hero__text { grid-template: auto 1fr auto / minmax(0, 1fr); }
+  .places { grid-area: 2 / 1; place-self: end start; margin: 0 var(--margin) 1.2rem; text-align: left; }
+  .places ul + h2 { margin-top: 0.6em; }
+  .hero .name { grid-area: 3 / 1; }
+  main:has(.work) .places { max-width: max(9.3em, 51vw - var(--margin) - 1em); }
+}
+/* there the cards stand in the middle, and the work below names all of them */
+@media (max-width: 34.99rem) and (min-aspect-ratio: 9/10) { main:has(.work) .places { display: none; } }
+/* show.js: for a thumb the names stand further apart, if there is room for that */
+[data-places="3"] .places a { display: inline-block; padding-block: 0.25em; }
+/* and what goes first where the window is too low for all of it */
+:is([data-places="2"], [data-places="1"]) .places__own, [data-places="1"] .places h2:not(:has(a)), [data-places="0"] .places { display: none; }
+:is([data-places="2"], [data-places="1"]) .places h2:has(a) { font-size: inherit; color: inherit; }     /* without its projects it is a name like the others */
+[data-places="1"] .places ul + h2 { margin-top: 0; }
+@media (min-aspect-ratio: 9/10) {               /* --room, from spiral.js: what the column of cards leaves free */
+  .hero__intro { max-width: clamp(11.5em, var(--room, 100vw) - var(--margin) - 1em, 17.5em); }
+}
+@media (max-height: 26.99rem) and (min-width: 35rem) {
+  /* a phone held sideways: longer lines and fewer of them, so that the name fits below */
+  .hero__intro { max-width: none; }
+  .hero__open { margin: 0; }
+}
+
+/* With the 3D scene the canvas draws the name. The one in the page is see-through: still there
+   to be selected and read out. The hero stays where it is while the work slides over it. */
+.stage { position: fixed; top: 0; left: 0; z-index: -1; width: 100%; height: 100lvh; visibility: hidden; }
+.gl .stage { visibility: visible; }
+.gl .hero { position: sticky; top: 0; }
+.past .hero { position: relative; }              /* quite covered: so that a search or a screen reader can still scroll to its words */
+.gl .hero .name { color: transparent; }
+.gl .hero .name ::selection { color: transparent; }
+@media (max-width: 59.99rem) {
+  /* here the bar stays with the hero, and the work slides over both */
+  .gl .bar { position: fixed; z-index: 1; }
+  .gl .bar:has(:focus-visible) { z-index: 10; }
+  .gl :is(.work, .skills, .state, .about, .contact, .foot) { z-index: 1; }
+}
+
+/* the opening: nothing is shown until the script is ready, then the corners fade in. And whoever loads the
+   page again further down sees the words of the scenes only when they are where they belong */
+.home .bar, .hero .name, .hero__intro, .places { transition: opacity 0.8s; }
+.opens.on .places { transition-delay: 0.5s; }      /* show.js: only when the opening plays */
+.js:not(.gl, .flat) :is(.bar, .hero .name, .hero__intro, .places),
+.js.show:not(.gl) :is(.work__list, .state__text, .about > *, .contact__list),
+.gl:not(.on) :is(.bar, .hero__intro, .places) { opacity: 0; }
+.dark:not(.on) body { background: var(--night); }
+
+/* ---- 6. work ----------------------------------------------------------------- */
+:is(.work, .skills, .state, .about, .contact, .foot) { position: relative; background: var(--ground); color: var(--text); }
+
+.work { padding: 16svh var(--side) 24svh var(--column); }
+/* rows of one height: --ar, the shape of the picture, gives each its width */
+.work__list { --high: max(12.5vw, 10rem); display: flex; flex-wrap: wrap; gap: 3.5em 2em; }
+.work__item { width: max(var(--high) * var(--ar, 1.5), 7.5 * var(--t-list)); max-width: 100%; scroll-margin-top: 16svh; }
+.work__item:not(:has(.work__pic)) { align-self: flex-end; }
+.work__item a { display: flex; flex-direction: column; scroll-margin-block: 1.5rem; }
+.work__pic {
+  order: -1;
+  width: calc(var(--high) * var(--ar, 1.5)); max-width: 100%; aspect-ratio: var(--ar, 1.5);
+  margin-bottom: 0.8em;
+  background: #fff;
+}
+.work__pic img { width: 100%; height: 100%; border: 3px solid #fff; object-fit: cover; }
+.work__t { font-size: var(--t-list); font-weight: 400; line-height: 1.25; letter-spacing: -0.01em; }
+.work__m { font-size: var(--t-small); color: var(--quiet); }
+/* a company or a society stands over its projects, and closer to them than to those of the one before */
+.work__place { flex-basis: 100%; margin: 1em 0 -1.6em; font-size: var(--t-list); line-height: 1.25; letter-spacing: -0.01em; }
+.work__place:first-child { margin-top: 0; }
+.work__role { display: block; font-size: var(--t-small); letter-spacing: 0; color: var(--quiet); }
+.work__role span { display: inline-block; }     /* so a second line begins after a comma */
+.work__now { display: none; }                   /* part 15: in the corner of a phone */
+@media (max-width: 59.99rem) { .work__list { --high: 28vw; } }
+@media (max-width: 35.99rem) { .work__list { --high: calc((100vw - 2 * var(--margin)) / 1.5); } }     /* a 3:2 picture reaches both margins */
+
+/* ---- 7. skills ---------------------------------------------------------------- */
+.skills__list { padding-block: 10svh; }
+.skill { position: relative; padding: 6svh var(--margin); background: var(--ground); line-height: var(--row); }
+.skill__t { font-size: var(--t-huge); font-weight: 400; line-height: 1.1; letter-spacing: -0.03em; }
+.skill__line { max-width: 20em; margin-top: 0.8em; }
+.skill__seen { margin-top: 0.4em; }
+.skill__seen a { padding-block: 0.15em; }       /* higher to press, no higher to see */
+.skill__pic img { width: auto; height: 49svh; margin-top: 1.5em; aspect-ratio: 0.78; object-fit: cover; }
+
+@media (min-width: 60rem) {
+  /* one to a screen: the name in the middle, the small text in the lower corners */
+  .skills__list { padding: 0; }
+  .skill { display: grid; grid-template: "name name" 1fr "line seen" auto / 1fr 1fr; min-height: 100svh; padding: var(--margin); }
+  .skill__t { grid-area: name; place-self: center; max-width: 80vw; text-align: center; }
+  .skill__line { grid-area: line; align-self: end; margin: 0; }
+  .skill__seen { grid-area: seen; place-self: end; max-width: 20em; margin: 0; text-align: right; }
+  .skill__seen > * { display: block; }
+  /* the picture stands behind the name, dimmed so that white can be read on any photo */
+  .skill__pic { grid-area: 1 / 1 / -1 / -1; place-self: center; }
+  .skill__pic img { margin: 0; filter: brightness(0.55); }
+  .skill:has(.skill__pic) .skill__t { z-index: 1; color: #fff; }
+}
+@media (min-width: 60rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
+  .skill { position: sticky; top: 0; }          /* each one stays until the next has covered it */
+  .skill + .skill { box-shadow: 0 -1px var(--line); }     /* the edge that does the covering */
+  .skill:has(:focus-visible) { position: relative; }
+}
+
+/* ---- 8. statement --------------------------------------------------------------- */
+.state { display: grid; align-content: center; min-height: 70svh; padding: 16svh 4%; }
+.state__text {
+  font-size: min(15vw, 92vw / (var(--longest, 14) * 0.52));
+  font-weight: 400; line-height: 1; letter-spacing: -0.04em;
+  text-align: center; text-wrap: balance;
+}
+.state__text span { display: block; }
+/* a browser that can fit text to its box makes the lines as large as they go, up to 15vw */
+@supports (text-fit: grow 300%) {
+  .state__text { font-size: 5vw; text-fit: grow 300%; }
+  .state__text span { display: inline; }
+  .state__text span:not(:last-child)::after { content: "\A"; white-space: pre; }
+}
+
+/* ---- 9. about --------------------------------------------------------------------- */
+.about { display: grid; align-content: center; padding: 16svh var(--side) 16svh var(--column); }
+.about__text { max-width: max(45vw, 30rem); font-size: var(--t-text); font-weight: 400; line-height: 1.3; letter-spacing: -0.01em; }
+.about__text p + p { margin-top: 1.3em; }
+.about__text p:has(.about__face) { display: flow-root; }     /* the next one starts below the picture */
+.about__face { float: left; width: 3.6em; margin: 0.18em 0.55em 0 0; aspect-ratio: 1; object-fit: cover; }
+/* a project's cover inside a sentence: as high as a capital and a little more, in its own shape */
+.about__pic { display: inline-block; width: auto; height: 0.82em; vertical-align: -0.045em; }
+.about__one { white-space: nowrap; }            /* a picture and the comma after it */
+.about__text img { overflow: hidden; }          /* one that doesn't load leaves its place as it is */
+.about__pics { display: none; }                 /* js/about.js: copies of the pictures, where the words turn round */
+.mark { display: none; }                        /* the sign. The scenes build it up from a sketch: part 15 */
+.facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1.5em 1.5vw;
+  margin-top: 7.5em;
+  font-size: var(--t-small); font-weight: 450; letter-spacing: 0;
+}
+.facts li { padding-top: 0.7em; border-top: 1px solid var(--line); }
+@media (max-width: 35.99rem) { .facts { grid-template-columns: 1fr; } }
+@media screen and (min-width: 60rem) {
+  /* on the plain page it is finished, and stands beside the text */
+  .about:has(.mark) { grid-template-columns: minmax(0, 45vw) minmax(0, 1fr); column-gap: 2.5vw; padding-right: 2.5vw; }
+  .mark { display: block; place-self: center end; width: min(100%, 45svh); }
+  .mark svg { display: block; width: 100%; padding: 8%; aspect-ratio: 1; fill: currentColor; }
+  .mark figcaption { display: none; }
+}
+
+/* ---- 10. contact ------------------------------------------------------------------- */
+.contact { display: grid; align-content: center; padding: 16svh var(--margin) 16svh var(--column); }
+.contact__list { font-size: var(--t-line); font-weight: 400; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+
+@media (min-width: 60rem) { .state, .about, .contact { min-height: 100svh; } }
+
+/* ---- 11. footer --------------------------------------------------------------------- */
+.foot { display: grid; grid-template-rows: 1fr auto; min-height: 100svh; padding-bottom: 3.3svh; overflow: clip; }
+/* over the bar, so that it wipes the name and the section off that corner */
+.foot__text {
+  z-index: 11; place-self: start;
+  display: grid; gap: var(--row);
+  max-width: calc(18.5em + var(--margin)); padding: calc(var(--margin) - 0.35em) 1em 2em var(--margin);
+  background: var(--ground);
+  line-height: var(--row);
+}
+.foot__line { text-wrap: balance; }
+.foot__text a { display: inline-block; min-width: 1.5rem; }
+
+/* on the other pages: a band with the same line, the links and the way up */
+.foot--page { display: block; min-height: 0; }
+.foot--page .foot__text { justify-self: stretch; max-width: none; padding-right: var(--margin); padding-bottom: 12svh; }
+@media (min-width: 60rem) {
+  .foot--page .foot__text { grid-template-columns: calc(var(--column) - var(--margin) - 2em) 1fr auto; column-gap: 2em; }
+  .foot--page .foot__text > :last-child { margin-right: 0.7em; }
+}
+
+/* ---- 12. project pages ----------------------------------------------------------------- */
+/* Small text and the text of a section stand on the left, everything large from the reading
+   column on. In a narrow window one comes below the other. */
+.wrap { padding-inline: var(--margin); }
+.label { font-size: var(--t-small); color: var(--quiet); }
+a.label { display: inline-block; line-height: var(--row); }
+.proj main { padding-bottom: 16svh; }
+
+.phead { display: grid; gap: 1.2rem; padding-block: 12svh 8svh; }
+.phead__title {
+  margin: 0 0 -0.12em -0.05em; padding-bottom: 0.12em;
+  font-size: min(var(--t-huge), (100vw - 2 * var(--margin)) / (var(--longest, 1) * 0.6));   /* its longest word fits */
+  font-weight: 400; line-height: 1; letter-spacing: -0.035em; text-wrap: balance;
+}
+.lede { max-width: max(45vw, 30rem); font-size: var(--t-text); font-weight: 400; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
+.phead .label { font-size: inherit; }
+.phead__meta { display: grid; gap: var(--row); text-wrap: pretty; }
+.phead__meta span { display: block; }
+.phead__links { display: grid; justify-items: start; }
+.phead__links .label { font-weight: var(--bold); color: inherit; }
+
+/* the picture that opens the page: from edge to edge, or a drawing on white */
+.cinema { position: relative; }
+/* --ar is the shape of the picture. It is cut to the height of the window, but by no more than
+   a fifth. A tall one stands on the reading column and is not cut at all. */
+.cinema > :is(img, video, canvas) { width: 100%; height: min(100vw / var(--ar), max(86svh, 80vw / var(--ar))); object-fit: cover; }
+.cinema--tall { width: fit-content; max-width: calc(100% - var(--column) - var(--margin)); margin-left: var(--column); }
+.cinema--tall > :is(img, video) { width: auto; height: auto; max-height: 86svh; }
+.cinema--tall > img[src$=".svg"] { width: calc(86svh * var(--ar)); object-fit: contain; object-position: 0; }     /* a drawing may have no size of its own, and would be nothing */
+.cinema--tall > canvas { height: auto; aspect-ratio: var(--ar); }
+.cinema__cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5em; padding: 0.6em var(--margin) 0; }
+.cinema--tall .cinema__cap { padding-inline: 0; }
+.cinema--tall > img[src$=".svg"] ~ .cinema__cap { justify-content: start; }     /* it may be narrower than its room, so the credit stays beside the caption */
+.cinema--fig { margin-inline: var(--margin); }
+.cinema--fig > :is(img, canvas), .cinema--fig img { height: auto; max-height: 80svh; object-fit: contain; background: #fff; }
+
+/* the numbers under it */
+.specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 2em 1.5vw; padding-top: 10svh; }
+.specs > div { padding-top: 0.7em; border-top: 1px solid var(--line); }
+@media (max-width: 35.99rem) { .specs { grid-template-columns: 1fr; gap: 1.5em; } }
+.specs .v { font-size: var(--t-text); font-weight: 400; line-height: 1.3; letter-spacing: -0.01em; }
+
+/* a section: its number, title and text, and what it shows */
+.psec { display: grid; gap: 2.5em; padding-top: 16svh; }
+.psec__text { display: grid; row-gap: 0.8em; align-content: start; }
+.sec-title { font-size: var(--t-text); font-weight: 400; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+.body-copy { max-width: 34em; }
+.body-copy p + p { margin-top: 0.8em; }
+.psec__plates { display: grid; gap: 3.5em 1.5vw; align-items: start; }
+.psec__plates, .psec__plates > * { min-width: 0; }
+.psec--strip .psec__plates { grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); overflow-x: auto; padding-bottom: 0.75em; }
+
+/* one picture, clip or figure with its caption */
+.plate { position: relative; }
+.plate > :is(img, video), .plate .fig__stack > img { width: 100%; }
+.psec--one .plate--tall { width: min(100%, 86svh * var(--ar)); }     /* an upright or a square one is no higher than the window, as at the top of the page */
+.plate.fig img { background: #fff; }
+.cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5em; padding-top: 0.6em; }
+
+/* a file to open, and source code: rows with a hairline above */
+.doc, .codecard { display: flex; align-items: center; gap: 0.2em 1.2em; padding: 0.9em 0; border-top: 1px solid var(--line); }
+.psec--one :is(.doc, .codecard) + :is(.doc, .codecard) { margin-top: -3.5em; }     /* no space between two of them */
+.doc img { width: 3.2em; flex: none; }
+.doc__txt { display: grid; min-width: 0; }
+.doc__n, .codecard a { margin-left: auto; white-space: nowrap; }
+.codecard { flex-wrap: wrap; }
+.codecard > :first-child { font-size: inherit; color: inherit; }
+.codecard a { font-size: inherit; font-weight: var(--bold); color: inherit; }
+
+/* who else worked on it, and related projects */
+.sec-head { padding: 16svh 0 0.4em; }
+.rels { display: grid; justify-items: start; }
+.rel .label { font-size: var(--t-list); line-height: 1.5; letter-spacing: -0.01em; color: inherit; }
+span.rel { color: var(--quiet); }
+
+@media (min-width: 36rem) {
+  :is(.psec--two, .psec--three) .psec__plates { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 60rem) {
+  .phead { grid-template: auto auto 1fr / calc(var(--column) - var(--margin) - 2em) 1fr; column-gap: 2em; align-items: baseline; }
+  .phead__title { grid-area: 1 / 1 / 2 / 3; }
+  .phead > .label { grid-area: 2 / 1; }
+  .lede { grid-area: 2 / 2 / 4 / 3; }
+  .phead__meta { grid-area: 3 / 1; }
+  .specs { margin-left: calc(var(--column) - var(--margin)); }
+  .psec { grid-template-columns: calc(var(--column) - var(--margin) - 2em) 1fr; column-gap: 2em; }
+  .psec--three .psec__plates { grid-template-columns: 1fr 1fr 1fr; }
+  /* a section with no pictures: its text takes their place */
+  .psec:has(.psec__plates:empty) .psec__text { grid-column: 1 / 3; grid-template: auto 1fr / subgrid; align-items: baseline; }
+  .psec:has(.psec__plates:empty) .body-copy { grid-area: 1 / 2 / 3 / 3; }
+  .wrap:has(> .rels) { display: grid; grid-template-columns: calc(var(--column) - var(--margin)) 1fr; align-items: baseline; padding-top: 16svh; }
+  .sec-head { padding: 0; }
+}
+@media (min-width: 60rem) and (min-height: 40rem) {
+  .psec__text { position: sticky; top: var(--margin); align-self: start; }   /* beside its pictures as they pass */
+}
+
+/* The page of a company or a society. Its head is the one of a project, with the logo at the end of it, and below stand
+   its projects */
+.place .phead { padding-bottom: 7svh; }
+/* The name leads to its own website, which the arrow says: the one that the font has, turned. A screen reader gets words
+   for it. The letters are a little smaller than on other pages, so that a long name and the arrow are still one line */
+.place .phead__title { font-size: min(0.95 * var(--t-huge), (100vw - 2 * var(--margin)) / (var(--longest, 1) * 0.6)); }
+.place .phead__title a .whole::after {
+  content: "\2191"; content: "\2191" / " (opens in a new tab)";
+  display: inline-block; margin-left: 0.3em;
+  font-size: 0.46em; line-height: 1; letter-spacing: 0; vertical-align: 0.95em; rotate: 45deg;      /* as high as the capitals */
+  color: var(--quiet);
+}
+.place .phead__title a:focus-visible { outline-offset: 0; }      /* clear of the text below */
+.place .lede { text-wrap: pretty; }             /* too many lines for a browser to balance */
+/* --wide is the root of how much wider than high a logo is: all of them cover the same area, and none is very high */
+.place__logo { --size: clamp(5.5rem, 3.6rem + 5vw, 11rem); width: calc(var(--size) * min(var(--wide, 1), 0.8 * var(--wide, 1) * var(--wide, 1))); max-width: 100%; }
+.place__logo img { width: 100%; }
+.place__work { display: grid; gap: 1.2em 2em; }
+.place__list { display: grid; gap: 2.6em 1.5vw; }
+.place__list a { display: block; }
+.place__list img { width: 100%; margin-bottom: 0.75em; aspect-ratio: 3 / 2; object-fit: cover; }
+.place__t { display: block; font-size: var(--t-list); line-height: 1.25; letter-spacing: -0.01em; }
+.place__m { display: block; margin-top: 0.15em; font-size: var(--t-small); color: var(--quiet); }
+.whole { white-space: nowrap; }                 /* a word with a hyphen in it */
+@media (min-width: 36rem) { .place__list { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 60rem) {
+  .place .phead { grid-template-columns: calc(var(--column) - var(--margin) - 2em) 1fr auto; }
+  .place .phead__title { grid-column-end: 4; }
+  .place .phead__title a .whole::after { font-size: 0.36em; vertical-align: 1.39em; }
+  .place__logo { grid-area: 2 / 3 / 4 / 4; place-self: start end; }
+  .place__work { grid-template-columns: calc(var(--column) - var(--margin) - 2em) 1fr; }
+}
+@media (hover: hover) {
+  .place__list img { transition: opacity 0.3s; }
+  .place__list a:hover { text-decoration: none; }
+  .place__list:has(a:hover) a:not(:hover) { color: var(--quiet); }
+  .place__list:has(a:hover) a:not(:hover) img { opacity: 0.4; }
+}
+
+/* Text and pictures come in when they are scrolled to: site.js adds .in, and html.motion
+   says that it is running. With reduced motion they only fade. */
+@media screen {
+  .motion :is(.rv, .settle, .line-mask > span) { transition: opacity 0.9s, translate 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .motion :is(.rv, .settle):not(.in), .motion .line-mask:not(.in) > span { opacity: 0; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .motion .rv:not(.in) { translate: 0 1rem; }
+  .motion .line-mask { overflow-y: clip; }      /* the title rises out of its own line */
+  .motion .line-mask > span { display: block; }
+  .motion .line-mask:not(.in) > span { opacity: 1; translate: 0 112%; }
+  .motion .line-mask.in:has(:focus-visible) { overflow: visible; }      /* the frame around a link is higher than the line */
+}
+
+/* ---- 13. what the scripts of a project page put in --------------------------------------- */
+/* heat.js: a canvas over a clip of a flame, once it draws */
+canvas.heat { position: absolute; inset: 0 0 auto; width: 100%; opacity: 0; pointer-events: none; }
+.plate.gl > canvas.heat { opacity: 1; }
+.plate.gl > :is(img, video) { visibility: hidden; }
+
+/* plots.js: a figure that draws itself, from --fig-p 0 to 1, behind a thin line */
+.fig__stack { position: relative; display: block; }
+.fig__stack > img:first-child { transition: opacity 0.6s; }
+.is-running .fig__stack > img:first-child { opacity: 0.16; }
+.fig__ink { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; clip-path: inset(0 calc((1 - var(--fig-p, 0)) * 100%) 0 0); }
+.fig--anim:not(.is-running, .is-done) .fig__ink, .fig--anim:not(.is-running) .fig__head { display: none; }
+.fig__head { position: absolute; inset: 0 auto; left: calc(var(--fig-p, 0) * 100%); width: 1px; background: var(--ink); opacity: 0.45; }
+
+/* plots.js: a figure drawn from the data, in place of its picture */
+.fig--live > img { display: none; }
+.fig__canvas { width: 100%; aspect-ratio: 16 / 9; background: #fcfcfb; }
+.fig__canvas.is-grab { aspect-ratio: 21 / 9; cursor: grab; touch-action: pan-y; }   /* a swipe up still scrolls the page */
+.fig__canvas.is-grabbing { cursor: grabbing; }
+@media (max-width: 35.99rem) { .fig__canvas.is-grab { aspect-ratio: 1; } }      /* flat, its numbers would stand on top of each other */
+.fig__replay { position: absolute; right: 0; bottom: 0; min-height: 1.5rem; font-weight: var(--bold); color: var(--text); }
+.fig--live .cap { padding-right: 5em; }         /* the button stands beside the caption */
+.fig--live:not(:has(.cap)) { padding-bottom: 2rem; }
+
+/* cad.js: a 3D model to turn and to take apart, in one of three looks. --cad-text: words and thin
+   lines. --cad-veil stands behind them, so that they can be read in front of the model */
+.cad {
+  --cad-text: var(--ink); --cad-veil: rgb(237 237 235 / 0.88); --cad-line: rgb(14 14 16 / 0.3);
+  position: relative; isolation: isolate;
+  min-width: 100%; aspect-ratio: 16 / 10; max-height: 88svh;       /* model and buttons together in the window of a laptop */
+  color: var(--cad-text); line-height: 1.3;
+}
+.cad[data-look="studio"] { --cad-text: var(--paper); --cad-veil: rgb(17 17 19 / 0.72); --cad-line: rgb(237 237 235 / 0.32); background: var(--night); }      /* what the backdrop in js/cad-looks.js ends in, so the picture has no edges */
+.cad[data-look="viewport"] { background: linear-gradient(#61708f, #707e9b 25%, #909db4 50%, #b0bacc 75%, #bfc9d9); }
+.cad:fullscreen { max-height: none; background: var(--paper); }
+.cad[data-look="studio"]:fullscreen { background: var(--night); }
+/* the still picture stands there until the model is ready, and again if the graphics card drops it. While the look changes it is a copy
+   of what was there. Either lies on top and fades, and the model is there at once below it: of two pictures that are both half there,
+   one would see two shadows */
+.cad__still, .cad__copy { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.cad__copy { background: var(--paper); transition: opacity 0.35s; }
+.cad__copy.gone { opacity: 0; }
+.cad--live .cad__still { opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
+.cad:has(.cad__copy) .cad__still { visibility: hidden; transition: none; }
+.cad:not(.cad--ready, .cad--change) .cad__bar, .cad:not(.cad--ready, .cad--change, .cad--off) .cad__hint { visibility: hidden; }
+.cad__canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.cad:not(.cad--live) .cad__canvas { opacity: 0; }
+.cad:not(.cad--ready, .cad--change) .cad__canvas { cursor: auto; touch-action: auto; }
+.cad--live:not(.cad--change, :has(.cad__still)) .cad__canvas { transition: opacity 0.35s; }       /* without a still picture the model itself fades in */
+.cad--held .cad__canvas { cursor: grabbing; }
+.cad:fullscreen .cad__canvas { touch-action: none; }
+.cad__canvas:focus { outline: none; }
+.cad__canvas:focus-visible { outline: 2px solid var(--cad-text); outline-offset: -3px; }
+.cad__bar { position: absolute; z-index: 2; inset: auto 0 1.1rem; display: flex; flex-wrap: wrap; justify-content: center; pointer-events: none; }
+.cad__bar button { margin: 0 0 -1px -1px; padding: 0.72rem 1.05rem; border: 1px solid var(--cad-line); background: var(--cad-veil); line-height: 1.2; white-space: nowrap; pointer-events: auto; touch-action: manipulation; }
+.cad__bar .cad__go { min-width: 6.6rem; }
+.cad__bar button:focus-visible { position: relative; outline: 2px solid var(--cad-text); outline-offset: -2px; }
+@media (hover: hover) { .cad__bar button:hover { position: relative; border-color: currentColor; text-decoration: none; } }
+.cad__hint { position: absolute; z-index: 2; left: 50%; top: 0.7rem; translate: -50% 0; width: max-content; max-width: calc(100% - 1rem); padding: 0.25rem 0.6rem; background: var(--cad-veil); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.35s; }
+.cad__hint.on { opacity: 1; }
+.cad__name { position: absolute; left: 0; top: 0; z-index: 5; padding: 0.35rem 0.6rem; background: var(--ink); color: var(--paper); white-space: nowrap; pointer-events: none; transform: translate(14px, 14px); opacity: 0; transition: opacity 0.12s, left 0s 0.12s; }
+.cad__name.on { opacity: 1; transition: opacity 0.12s; }
+.cad__name.left { transform: translate(calc(-100% - 14px), 14px); }
+.cad[data-look="studio"] .cad__name { background: var(--paper); color: var(--ink); }
+@media (max-width: 47.99rem) { .cad__bar button { padding: 0.9rem; } }
+@media (max-width: 47.99rem) and (max-aspect-ratio: 3/4) { .cad { aspect-ratio: 4 / 5; } }        /* an upright phone, and the upright still picture with it: model() in tools/templates.js has to say the same */
+/* in a section it takes the whole row, and on a phone the whole screen, where its shadow has no visible end */
+:is(.psec--two, .psec--three) .plate:has(> .cad) { grid-column: 1 / -1; }
+@media (max-width: 47.99rem) { .psec:not(.psec--strip) .cad { min-width: calc(100% + 2 * var(--margin)); margin-inline: calc(-1 * var(--margin)); } }
+/* when it opens the page: from edge to edge */
+.cinema--cad .cad { aspect-ratio: auto; height: min(62.5vw, 86svh); }
+@media (max-width: 47.99rem) and (max-aspect-ratio: 3/4) { .cinema--cad .cad { height: min(125vw, 86svh); } }
+
+/* ---- 14. the page for a missing address --------------------------------------------------- */
+/* one screen high with the footer, where the window is high enough */
+body:has(.nf) { display: flex; flex-direction: column; min-height: 100svh; }
+body:has(.nf) > main { flex: 1; display: grid; }
+.nf { display: grid; align-content: center; justify-items: start; gap: 1.2rem; padding-block: 2rem; }
+.nf h1 { margin-left: -0.05em; font-size: var(--t-huge); font-weight: 400; line-height: 1; letter-spacing: -0.035em; }
+
+/* ---- 15. the home page as one long take ----------------------------------------------------- */
+/* With .show on <html> the canvas draws the ground and everything that moves, and the sections
+   are laid out for site/js/show.js: each one is as long as it takes to scroll through it, and
+   what is in it stays on the screen meanwhile. On paper, and in the reader's own colours, the
+   plain page above holds. */
+@media screen and (forced-colors: none) {
+  .show :is(.hero, .work, .skills, .state, .about, .contact, .foot) { min-height: 0; background: none; align-content: normal; }
+
+  /* their words lie on the canvas, in the same white as the bar */
+  .show :is(.hero__text, .work__list, .contact__list, .foot__text) {
+    --quiet: rgb(255 255 255 / 0.6);
+    --bold: 600;
+    color: #fff; font-weight: 400;
+    mix-blend-mode: difference;
+  }
+
+  /* the hero's words stay for one screen, while the column grows, and the list comes in over them */
+  .show .hero { position: static; height: 200svh; margin-bottom: -100svh; mix-blend-mode: normal; }
+  .show .hero__text { position: sticky; top: 0; height: 100svh; }
+  .show.past .hero__text:not(:has(:focus-visible)) { position: relative; }      /* unseen by then: so that a search goes to the top of the page */
+
+  /* one step for every project, and one more screen over which the night rises. It begins half a
+     screen early, so that the list is in its place when it fades in (two negative margins don't
+     add up, the larger one counts). lists.js sets --near, --down and --open: the line in front stands
+     out, and has room below for its second line, and only the company or society it belongs to is open */
+  .show .work { --step: 0.6; height: calc((var(--count) - 1) * var(--step) * 100svh + 250svh); margin-top: -150svh; padding: 0; scroll-margin-top: -50svh; }
+  .show[data-at="hero"] .work { pointer-events: none; }      /* that half screen lies over links of the opening */
+  /* under a finger the sections listen for a tap on a card (spiral.js). A phone would answer with a grey flash over all of the section, which is only right for a link */
+  .finger.show :is(.hero, .work, .foot) { -webkit-tap-highlight-color: transparent; }
+  .finger.show :is(.hero, .work, .foot) a { -webkit-tap-highlight-color: initial; }
+  .show .work__list { position: sticky; top: 0; display: block; height: 100svh; padding: max(13svh, var(--margin) + 2 * var(--row) + 0.9 * var(--t-list)) 0 0 var(--margin); overflow: clip; font-size: var(--t-list); line-height: 1.2; }
+  /* in an upright window the column leans over the upper left corner, so there the names begin in the middle (spiral.js says the same) */
+  @media (min-width: 60rem) and (max-aspect-ratio: 20/17) { .show .work__list { padding-top: 50svh; } }
+  /* more names than the window has room for: they pass below the name and the section */
+  .show .work__list.long { mask-image: linear-gradient(transparent calc(var(--margin) + 2 * var(--row)), #000 calc(var(--margin) + 2 * var(--row) + 1.4em)); }
+  /* --room, from spiral.js: what the column of cards leaves free */
+  .show .work__item { position: relative; width: fit-content; max-width: min(var(--room, 17vw), 17em); padding-block: 0.13em; }
+  .show .work__item a { display: block; font-weight: round(400 + 160 * var(--near, 0) * var(--near, 0), 20); }      /* in steps: for the browser each weight is another font, and that takes time */
+  .show .work__t { display: block; font-weight: inherit; line-height: inherit; text-wrap: balance; }
+  .show .work__m { position: absolute; top: calc(100% - 0.13em); left: 0; line-height: 1.4; white-space: nowrap; opacity: calc(var(--near, 0) * 7 - 6); }      /* not before there is room for it */
+  .show .work__pic { display: none; }
+  .show .work__place { position: relative; width: fit-content; margin: 0; max-width: min(var(--room, 17vw), 17em); padding-block: 0.13em; translate: 0 var(--down, 0); line-height: inherit; text-wrap: balance; color: rgb(255 255 255 / calc(0.6 + 0.4 * var(--open, 0))); }
+  .show .work__role { position: absolute; top: calc(100% - 0.13em); left: 0; width: max-content; max-width: min(var(--room, 17vw), 17em); line-height: 1.4; opacity: calc(var(--open, 0) * 2.5 - 1.5); }
+  .show .work__item { margin-left: 1.1em; opacity: var(--open, 1); }
+  .show :is(.work__item, .contact__list li) { translate: calc(var(--near, 0) * 2.4vw) var(--down, 0); color: rgb(255 255 255 / calc(0.6 + 0.4 * var(--near, 0))); }
+  /* These colours change in every picture, and a transition would start anew each time. So here the other names step back by growing fainter */
+  .show :is(.work__list, .contact__list) a { color: inherit; transition: opacity 0.3s; }
+  @media (hover: hover) {
+    .show :is(.work__list, .contact__list) a:hover { color: #fff; }
+    .show :is(.work__list, .contact__list):has(a:hover) a:not(:hover) { color: inherit; opacity: 0.7; }
+  }
+  @media (max-width: 59.99rem) {
+    /* a wheel in the lower corner, of which three names can be seen */
+    .show .work__list.work__list { padding-top: 77svh; font-size: 1.5rem; mask-image: none; }
+    .show .work .work__item { max-width: calc(100vw - 2 * var(--margin) - 2.4vw); margin-left: 0; color: rgb(255 255 255 / calc(1.25 * var(--near, 0))); }
+    .show .work__t { font-size: inherit; }
+    /* the others are out of sight, but they lie over the cards: they must not catch a finger that is meant for those. Between two
+       projects can be the line of a company, which is hidden here */
+    .show .work .work__item:not(.front, .front + *, .front + .work__place + *, :has(+ .front), :has(+ .work__place + .front)) { pointer-events: none; }
+    /* the company or society stands in the corner above, where the name is on a computer. Its own line is only for the keyboard and for
+       screen readers, like .sr, and the corner has the frame when the keyboard is at the one it shows */
+    .show .work__place { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .show .work__list:has(.read :focus-visible) .work__now a { outline: 2px solid; outline-offset: 4px; }
+    .show .work__now { display: block; position: absolute; top: calc(var(--margin) - 0.35em); left: var(--margin); width: calc(100vw - var(--nav) - 2em); font-size: 1.5rem; line-height: 1.2; }
+    .show .work__now a { display: block; width: fit-content; font-weight: 560; }
+    .show .work__now .work__role { position: static; width: auto; max-width: none; margin-top: 0.15em; font-size: var(--t-ui); font-weight: 400; text-wrap: balance; color: inherit; opacity: 1; }
+  }
+
+  /* one step for every skill, then the list leaves */
+  .show .skills { --step: 0.9; --stays: 50svh; --middle: 47.5svh; height: calc((var(--count) - 1) * var(--step) * 100svh + 100svh + var(--stays)); }
+  .show .work + .skills { margin-top: -100svh; }
+  /* A finger turns the pictures itself, one for every flick, and what is left of a glide goes on under them. So here the room
+     is twice as deep as one flick lets it glide. While nobody sees it, skills.js moves its end, by --deep, and its beginning, by
+     --shift: for so long the opening stands longer. A browser that keeps what it shows in its place when something above that
+     changes would undo this. skills.js also says which fingers may move the page in here, and takes those that go sideways
+     itself. glide.js says whether it is a finger */
+  .show.finger { overflow-anchor: none; }
+  .show.finger .skills { --step: 0.5; --stays: 0svh; height: calc(100svh + var(--deep, 2 * max(1200svh, 7500px))); touch-action: pan-y pinch-zoom; }
+  .show.finger .hero { height: calc(200svh + var(--shift, 0px)); }
+
+  /* two screens to fly into the letter */
+  .show .state { display: block; height: 300svh; padding: 0; }
+  .show .state + .about { margin-top: -25svh; }          /* its first line comes in as soon as the screen is all paper */
+  /* the list stays while the line in front goes from the first to the last, then it makes way for the night */
+  .show .contact { display: block; height: 210svh; padding: 0 var(--margin) 0 var(--column); }
+  .show .contact__list { position: sticky; top: 0; height: 128svh; padding-top: 23svh; font-size: min(var(--t-line), 8.4svh); }
+  .show .contact__list li { width: fit-content; }
+  @media (min-width: 60rem) { .show .about + .contact { margin-top: -22svh; scroll-margin-top: -4svh; } }          /* the room below the facts and the one above the list are one */
+
+  /* the last words fade in at the corner where the introduction stood. As high as a phone's screen is when its
+     address bar has slid away, or the night would stop short of the top */
+  .show .foot { height: 100lvh; padding: 0; }
+  .show .foot__text { position: fixed; top: 0; left: 0; background: none; opacity: 0; pointer-events: none; }
+  .show .foot .name { visibility: hidden; }
+
+  @media (max-width: 59.99rem) {
+    .show :is(.work, .skills, .state, .about, .contact, .foot) { z-index: auto; }
+    /* the navigation would lie over the text about you */
+    .show[data-at="about"] .bar:not(:has(:focus-visible)) { opacity: 0; }
+    .show[data-at="about"] .bar:not(:has(:focus-visible)) a { pointer-events: none; }
+    /* and on a phone on its side over the walls of the skills. A small one held upright is as low as that, but has room for it */
+    @media (max-height: 30rem) and (orientation: landscape) {
+      .show[data-at="skills"] .bar:not(:has(:focus-visible)) { opacity: 0; }
+      .show[data-at="skills"] .bar:not(:has(:focus-visible)) a { pointer-events: none; }
+    }
+  }
+
+  /* The list is a screen of its own that stays while the pictures turn behind it. skills.js moves
+     the titles, one line for every skill, and says how strong each is. It also adds the grey copies
+     of them, which lie on top for the titles that are not in front */
+  .show :is(.skills__list, .skills__greys) {
+    --big: min(8.3vw, 14.8svh); --line-height: calc(1.035 * var(--big));
+    position: sticky; top: 0; height: 100svh; overflow-x: clip;
+    font-weight: 400;
+  }
+  .show .skills__list { --quiet: rgb(255 255 255 / 0.6); color: #fff; mix-blend-mode: difference; }
+  .show .skills__greys { display: block; margin-top: -100svh; color: #a6a6a6; pointer-events: none; }
+  .show .skills__greys > ::before { content: attr(data-name); }
+  .show .skill { display: block; position: static; min-height: 0; padding: 0; background: none; box-shadow: none; }
+  .show :is(.skill .skill__t, .skills__greys > *) {
+    position: absolute; inset: calc(var(--middle) - var(--line-height) / 2) 0 auto; z-index: auto;
+    width: fit-content; max-width: none; margin-inline: auto;
+    font-size: calc(var(--big) * var(--fit, 1)); line-height: var(--line-height); letter-spacing: -0.03em; white-space: nowrap;
+    opacity: var(--o, 0); transform: translateY(var(--y, 0)); will-change: transform, opacity;
+  }
+  .show .skill.near .skill__t { cursor: pointer; }       /* a click goes there */
+  @media (hover: hover) { .show .skill.near .skill__t:hover { opacity: max(var(--o, 0), 0.8); } }
+  .show :is(.skill__line, .skill__seen) { position: absolute; bottom: var(--margin); opacity: var(--small, 0); pointer-events: none; }
+  /* The sentence gets a box as wide as it needs for two lines: --long, from skills.js, is how many letters it
+     has. In a low window a third line would run into the titles, so there the boxes may be wider */
+  .show .skill__line { --most: 30em; left: var(--margin); max-width: clamp(20em, var(--long, 0) * 0.25em + 1.5em, var(--most)); }
+  .show .skill__seen { right: var(--margin); text-align: right; }
+  /* a project's name stays in one piece. In a narrow window only if it fits on a line */
+  @media (min-width: 72rem) { .show .skill__seen { min-width: min-content; } .show .skill__seen a { white-space: nowrap; } }
+  @media (max-width: 71.99rem) { .show .skill__seen span span { display: inline-block; max-width: 100%; } }
+  .show .skill__seen a:focus-visible { outline-offset: 1px; }      /* the names stand close together */
+  @media (max-height: 47rem) {
+    .show .skill__line { --most: min(46em, 100% - 32em); }
+    .show .skill__seen { max-width: 28em; }
+  }
+  @media (max-width: 59.99rem) { .show :is(.skill__line, .skill__seen) { max-width: calc(50% - 1.5 * var(--margin)); } }
+  /* a phone on its side: everything stands closer, and higher, so that the names stay clear of the sentence */
+  @media (max-width: 59.99rem) and (max-height: 30rem) {
+    .show .skills { --middle: 41svh; }
+    .show :is(.skills__list, .skills__greys) { --big: min(8.3vw, 12.5svh); }
+    .show :is(.skill__line, .skill__seen) { font-size: 0.875rem; line-height: 1.35; }
+    .show .skill__line { max-width: 54%; }
+    .show .skill__seen { max-width: 40%; }
+    .show .skill__seen a { padding-block: 0.25em; }
+  }
+  .show .skill.now :is(.skill__line, .skill__seen) { z-index: 1; pointer-events: auto; }
+  /* the canvas shows the picture. Here it is only for screen readers */
+  .show .skill__pic { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* On a phone the words stand one below the other, under the picture. skills.js gives it the room that they
+     leave, and says where its --middle is */
+  @media (max-width: 59.99rem) and (max-aspect-ratio: 1/1) {
+    .show :is(.skills__list, .skills__greys) { --big: calc(min(13vw, 9svh) * var(--all, 1)); --line-height: calc(1.08 * var(--big)); }
+    .show .skills .skills__greys > * { color: #919191; opacity: calc(1.164 * var(--o, 0)); }      /* here they are narrower than the picture, and lie on it with all their letters */
+    .show .skill { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.5em; padding: var(--margin); pointer-events: none; }
+    .show .skill:is(.near, .now) .skill__t { pointer-events: auto; }
+    .show :is(.skill__line, .skill__seen) { position: static; max-width: 34em; text-align: left; }
+  }
+
+  /* The lines stay in the middle of the screen while the camera flies into them. statement.js draws
+     them, and these here lie exactly under its own: see-through, but they can still be selected,
+     found and read out. It measures the letters and sets --fit, the size at which the longest line
+     takes the width, --lines, how many font sizes high they all are, and --before and --after, the
+     white at the ends of a line. In a low window they stay clear of the navigation.
+     Under a drawn sentence they are only held for as long as that stands still, a tenth of the way.
+     Then a search from below goes there, and not to the empty paper after the flight.
+     The colour behind selected words is higher than a line, and would cover the feet of the line
+     above. So every line is cut to its own height, from above its capitals to below its tails. */
+  .show .state__text {
+    position: sticky; top: 0;
+    display: grid; place-content: center; justify-items: center;
+    height: 100svh; padding-bottom: 0.17em;       /* the feet of the letters weigh less than their heads */
+    font-size: min(var(--fit, min(15vw, 92vw / (var(--longest, 14) * 0.52))), max(40svh, 100svh - 8 * var(--row) - 3 * var(--margin)) / var(--lines, 1.73));
+    text-fit: none; white-space: nowrap;
+  }
+  .show .state__text span { display: block; margin: 0 var(--after, 0) 0 var(--before, 0); }
+  .show .state__text span::after { content: none; }
+  .show .state--drawn .state__text { margin-bottom: 180svh; color: transparent; }
+  .show .state--drawn .state__text span { clip-path: inset(0.09em -1em -0.1em); }
+  .show .state--flies .state__text { pointer-events: none; }
+  .show .state--flies .state__text ::selection { background: none; color: transparent; }
+  /* The first line comes in while the last skill leaves. What is empty above it lies over that skill's links */
+  .show .skills + .state { margin-top: -23svh; }
+  .show.finger .skills + .state { margin-top: -120svh; }      /* there it stands already while the room lasts, and the flight begins where that ends */
+  .show .state, .show .state__text { pointer-events: none; }
+  .show .state:not(.state--flies) .state__text span { pointer-events: auto; }
+
+  /* js/about.js darkens the words one after another: --seen is how far each of them is, 0 to 1. A pale
+     word is as grey on the paper as in white that is turned round */
+  .show .about { --words: 14 14 16; --pale: 0.27; }
+  @media (prefers-contrast: more) { .show .about { --pale: 0.62; } }     /* over 4.5:1 from the start */
+  .show .about .word { color: rgb(var(--words) / calc(var(--pale) + (1 - var(--pale)) * var(--seen, 0))); }
+  .show .about img { opacity: calc(var(--pale) + (1 - var(--pale)) * var(--seen, 0)); }
+  /* the hairlines over the facts are drawn from the left */
+  .show .facts li { border-top-color: transparent; background: linear-gradient(var(--line), var(--line)) 0 0 / calc(var(--drawn, 0) * 100%) 1px no-repeat border-box; }
+
+  /* the copies of the pictures lie over the text, each in its place */
+  .show :is(.about__text, .about__pics) { grid-area: 1 / 1; }
+  .show .about__pics { position: relative; }
+  .show .about__pics img { position: absolute; object-fit: cover; }
+  .show :is(.about__pics, .mark) { pointer-events: none; user-select: none; -webkit-user-select: none; }      /* whoever marks the text gets the text only */
+
+  /* The sign: the canvas draws it into the square, and the name of its stage stands below */
+  .show .mark { display: block; font-size: var(--t-small); font-weight: 450; line-height: 1.4; }
+  .show .mark svg { display: block; width: 100%; aspect-ratio: 1; visibility: hidden; }
+  .show .mark figcaption { display: grid; margin-top: 0.5rem; }
+  .show .mark span { grid-area: 1 / 1; opacity: 0; transition: opacity 0.2s; }
+  .show .mark[data-stage="1"] span:nth-child(1), .show .mark[data-stage="2"] span:nth-child(2),
+  .show .mark[data-stage="3"] span:nth-child(3), .show .mark[data-stage="4"] span:nth-child(4) { opacity: 1; transition-delay: 0.15s; }
+
+  @media (min-width: 60rem) {
+    /* The text stops at --from, or as soon as its end can be seen if it is taller than the window (--tall,
+       from about.js, is its height), and stays for a screen and a half. The sign stops beside it. */
+    .show .about {
+      --from: 18.6svh; --tall: calc(100svh - var(--from)); --square: min(50vw - var(--column), 45svh); --beside: calc(49.2svh - var(--square) / 2);
+      grid-template: 100% / minmax(0, 45vw) minmax(0, 1fr); column-gap: 2.5vw; align-content: stretch;
+      height: calc(var(--from) + var(--tall) + max(60svh, 260svh - var(--from) - var(--tall)));
+      padding: var(--from) 2.5vw 0 var(--column);
+    }
+    .show :is(.about__text, .about__pics) { position: sticky; top: calc(100svh - var(--tall)); align-self: start; }
+    .show .about__text {
+      display: flex; flex-direction: column;
+      max-width: none; min-height: calc(100svh - var(--from)); padding-bottom: 19.6svh;
+    }
+    .show .facts { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); margin-top: auto; padding-top: 3em; }
+    .show .mark { position: sticky; top: var(--beside); place-self: start end; width: min(100%, 45svh); height: calc(100svh - var(--beside)); margin-top: calc(var(--beside) - var(--from)); }
+  }
+  /* With a mouse there is the black liquid, which passes behind the words, and they turn white over it.
+     The pictures would turn too, so their copies are shown. */
+  @media (hover: hover) and (pointer: fine) {
+    .show .about { --words: 255 255 255; --line: rgb(255 255 255 / 0.18); }
+    .show :is(.about__text, .mark) { --bold: 600; color: #fff; mix-blend-mode: difference; }
+    .show :is(.facts, .mark) { font-weight: 400; }
+    .show .about__text img { opacity: 0; }
+    .show .about__pics { display: block; }
+    .show .about ::selection { background: #fffffffe; color: #000; }
+  }
+  @media (max-width: 59.99rem) {
+    .show .about { padding-block: 16svh; }
+    /* here the name of the stage stands above the sign, where it comes into view first */
+    .show .mark { display: flex; flex-direction: column-reverse; width: min(100%, 26rem, 80svh); margin-top: 16svh; }
+    .show .mark figcaption { margin: 0 0 0.5rem; }
+  }
+}
+
+/* ---- 16. on paper, and in colours the reader has chosen ------------------------------------ */
+/* plain text on one ground: nothing blended, nothing pinned, no canvas */
+@media print, (forced-colors: active) {
+  .stage, canvas.heat, .fig__canvas, .fig__replay, .cad:has(.cad__still) .cad__canvas, .cad :is(.cad__bar, .cad__hint, .cad__name) { display: none; }
+  .fig--live > img { display: block; }
+  .cad .cad__still { visibility: visible; opacity: 1; transition: none; }
+  .plate.gl > :is(img, video) { visibility: visible; }
+  .home .bar { position: absolute; color: inherit; mix-blend-mode: normal; }
+  .gl .hero { position: static; color: inherit; mix-blend-mode: normal; }
+  .gl .hero .name { color: inherit; }
+  .skill, .psec__text { position: static; }
+  .skill:has(.skill__pic) { grid-template: "pic pic" 1fr "name name" auto "line seen" auto / 1fr 1fr; }
+  .skill__pic { grid-area: pic; }               /* above the name, not behind it */
+  .skill__pic img { filter: none; }
+  .skill:has(.skill__pic) .skill__t { color: inherit; }
+}
+/* the browser puts a plate behind every line of text, which would cover the line above */
+@media (forced-colors: active) {
+  .name, .gl .hero .name, .state__text, .nf h1 { forced-color-adjust: none; color: CanvasText; }
+  .place__logo a { display: block; padding: 0.6rem; background: #fff; forced-color-adjust: none; }      /* drawn for a light ground */
+}
+@media print {
+  @page { margin: 16mm; }
+  :root, .skills, .state, .foot, .gl .hero { --ground: transparent; --text: #000; --quiet: #555; --line: #aaa; --margin: 0px; --column: 0px; --side: 0px; }
+  body { background: #fff; font-size: 11pt; }
+  .home .bar, .bar__nav, .bar__at, .foot, .skip { display: none; }
+  .hero__intro, .places, .work__list { opacity: 1 !important; translate: none !important; }      /* spiral.js fades them while the page is scrolled */
+  .places { margin-top: 0; }
+  .work__t { max-width: none !important; }                  /* and breaks some of the names for the list on the screen */
+  .hero__text, .skill, .state, .about, .contact { min-height: 0; }
+  .hero__text, .work, .skill, .state, .about, .contact, .psec, .sec-head { padding-block: 1.5rem 0; }
+  .name { margin: 0; font-size: 5rem; }
+  .skill__pic img { height: 14rem; }
+  .work__item, .place__list li, .skill, .contact, .plate, .cinema, .doc, .codecard { break-inside: avoid; }
+  .work__list { row-gap: 0; }                   /* Chrome shortens a gap after the end of a page, a margin it keeps */
+  .work__item { margin-bottom: 3em; }
+  .work__place { margin: 0 0 1.25em; break-inside: avoid; break-after: avoid; }
+  .sec-head { break-after: avoid; }
+  .cad { max-height: none; }
+  .psec, .psec__text, .psec__text > * { display: block; margin-bottom: 0.8em; }     /* as blocks: the rows of a grid would not stay together */
+  .psec__text, .psec__text > :not(.body-copy), .skill__t { break-after: avoid; }
+  .psec--strip .psec__plates { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+  .contact__list { font-size: 1.5rem; }
+  .contact__list a[href^="http"]::after { content: ": " attr(href); }
+}

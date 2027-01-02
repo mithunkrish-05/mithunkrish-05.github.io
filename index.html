@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- @inject:head -->
+<title>Mithun Velladurai - Portfolio</title>
+<meta name="description" content="I design, build and test rockets, cars and UAVs.">
+<meta name="theme-color" content="#EDEDEB">
+<link rel="canonical" href="https://mithunvelladurai.me/">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="icon" type="image/png" sizes="96x96" href="assets/brand/favicon.png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<meta property="og:site_name" content="Mithun Velladurai">
+<meta property="og:title" content="Mithun Velladurai - Portfolio">
+<meta property="og:description" content="I design, build and test rockets, cars and UAVs.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mithunvelladurai.me/">
+<meta name="twitter:card" content="summary">
+<!-- @endinject -->
+<!-- The opening starts hidden, so that nothing flashes before the first frame, and the sections get the room
+     that the scenes need, so that the page doesn't change its height later. If a script never arrives, or fails, this takes both back -->
+<script>
+(function (c) {
+  c.add('js');
+  if (matchMedia('(pointer: coarse)').matches) c.add('finger');      /* glide.js says so too, but later, and under a finger the page is longer */
+  if (window.WebGL2RenderingContext && !matchMedia('(prefers-reduced-motion: reduce)').matches) c.add('show');
+  /* loaded again: in a dark part of the page it stays dark until the first frame, and the page is as long as it was, or the
+     browser would go back to another place. show.js and skills.js have left the notes */
+  try {
+    if (performance.getEntriesByType('navigation')[0].type !== 'navigate') {
+      if (sessionStorage.dark) c.add('dark');
+      if (sessionStorage.deep && c.contains('finger')) document.documentElement.style.cssText = sessionStorage.deep;
+    }
+  } catch (e) { /* not allowed */ }
+  /* The plain page is much shorter. Somebody who has followed a link to a part of it would be at the foot of the page then */
+  function plain() {
+    if (!c.contains('js')) return;
+    var part = location.hash && document.getElementById(location.hash.slice(1)), there = part && Math.abs(part.getBoundingClientRect().top) < innerHeight;
+    c.remove('js', 'show', 'dark');
+    if (there) part.scrollIntoView();
+  }
+  setTimeout(plain, 6000);
+  addEventListener('error', function (e) { if (e.target === window || e.target.type === 'module') plain(); }, true);
+  addEventListener('plain', plain);      /* site.js says so when the scenes can't be loaded */
+})(document.documentElement.classList);
+</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/mona-sans.woff2">
+<link rel="stylesheet" href="css/classic.css?v=f476730d">
+</head>
+<body class="home">
+<!-- @inject:skip -->
+<a class="skip" href="#top">Skip to the content</a>
+<!-- @endinject -->
+<canvas class="stage" aria-hidden="true"></canvas>
+<div id="curtain"></div>
+
+<!-- @inject:header -->
+<header class="bar">
+  <p class="bar__who"><a href="#top">Mithun Velladurai</a><span class="bar__at"></span></p>
+  <nav class="bar__nav" aria-label="Sections">
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+<!-- @endinject -->
+
+<main>
+
+<!-- @inject:hero -->
+<section class="hero" id="top">
+  <div class="hero__text">
+    <h1 class="name" style="--chars:16;--longest:10"><span>Mithun</span> <span>Velladurai</span></h1>
+    <div class="hero__intro">
+      <p>Aerospace engineering student at the University of Bristol.<br>I design, build and test rockets, cars and UAVs.</p>
+    </div>
+    <div class="places">
+      <h2 class="quiet">Work experience</h2>
+      <ul>
+        <li><a href="work/flyer-ai">Flyer AI</a></li>
+        <li><a href="work/bristol-composites-institute">Bristol Composites Institute</a></li>
+      </ul>
+      <h2 class="quiet">University societies</h2>
+      <ul>
+        <li><a href="work/hypower">HyPower</a></li>
+        <li><a href="work/bristol-fsai">Bristol FSAI</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+<!-- @endinject -->
+
+<!-- @inject:work -->
+<!-- @endinject -->
+
+<!-- @inject:skills -->
+<!-- @endinject -->
+
+<!-- @inject:statement -->
+<!-- @endinject -->
+
+<!-- @inject:about -->
+<!-- @endinject -->
+
+<!-- @inject:contact -->
+<section class="contact" id="contact" data-at="Contact">
+  <h2 class="sr">Contact</h2>
+  <ul class="contact__list">
+    <li><a href="mailto:vmithunkrishna05@gmail.com">vmithunkrishna05<wbr>@gmail.com</a></li>
+    <li><a href="https://www.linkedin.com/in/mithun-velladurai/" target="_blank" rel="noopener">LinkedIn</a></li>
+    <li><a href="https://github.com/mithunkrish-05" target="_blank" rel="noopener">GitHub</a></li>
+  </ul>
+</section>
+<!-- @endinject -->
+
+</main>
+
+<!-- @inject:footer -->
+<footer class="foot">
+  <div class="foot__text">
+    <p class="foot__line">Mithun Velladurai. Set in Mona Sans. Bristol.</p>
+    <p><a class="go" href="#top">Back to the top</a></p>
+  </div>
+  <p class="name" aria-hidden="true" style="--chars:16;--longest:10"><span>Mithun</span> <span>Velladurai</span></p>
+</footer>
+<!-- @endinject -->
+
+<!-- @inject:modules -->
+<script type="importmap">{"imports":{"./js/about.js":"./js/about.js?v=f370cb1f","./js/bar.js":"./js/bar.js?v=6dffea69","./js/cad-figure.js":"./js/cad-figure.js?v=cbdbcc02","./js/cad-load.js":"./js/cad-load.js?v=9daf9c96","./js/cad-looks.js":"./js/cad-looks.js?v=56d8c8de","./js/cad-view.js":"./js/cad-view.js?v=f92c9927","./js/cad.js":"./js/cad.js?v=7cf59ab6","./js/column.js":"./js/column.js?v=16c64766","./js/glide.js":"./js/glide.js?v=f081287d","./js/ground.js":"./js/ground.js?v=dd32b0ae","./js/heat.js":"./js/heat.js?v=69d4a037","./js/home.js":"./js/home.js?v=6d78950a","./js/liquid.js":"./js/liquid.js?v=f1749000","./js/lists.js":"./js/lists.js?v=4fef6e4e","./js/mark.js":"./js/mark.js?v=b84349d1","./js/name.js":"./js/name.js?v=e37dbca9","./js/plots.js":"./js/plots.js?v=139a416b","./js/show.js":"./js/show.js?v=10e8b730","./js/skills.js":"./js/skills.js?v=05c3f8d9","./js/spiral.js":"./js/spiral.js?v=52b9bc3a","./js/stage.js":"./js/stage.js?v=bc09f360","./js/statement.js":"./js/statement.js?v=80ecd292","./js/type.js":"./js/type.js?v=bd50b105"}}</script>
+<link rel="modulepreload" href="js/home.js?v=6d78950a">
+<link rel="modulepreload" href="js/bar.js?v=6dffea69">
+<link rel="modulepreload" href="js/glide.js?v=f081287d">
+<link rel="modulepreload" href="js/cad.js?v=7cf59ab6">
+<link rel="modulepreload" href="js/show.js?v=10e8b730">
+<link rel="modulepreload" href="js/stage.js?v=bc09f360">
+<link rel="modulepreload" href="js/ground.js?v=dd32b0ae">
+<link rel="modulepreload" href="js/type.js?v=bd50b105">
+<link rel="modulepreload" href="js/name.js?v=e37dbca9">
+<link rel="modulepreload" href="js/skills.js?v=05c3f8d9">
+<link rel="modulepreload" href="js/statement.js?v=80ecd292">
+<link rel="modulepreload" href="js/about.js?v=f370cb1f">
+<link rel="modulepreload" href="js/mark.js?v=b84349d1">
+<link rel="modulepreload" href="js/liquid.js?v=f1749000">
+<link rel="modulepreload" href="js/spiral.js?v=52b9bc3a">
+<link rel="modulepreload" href="js/column.js?v=16c64766">
+<link rel="modulepreload" href="js/lists.js?v=4fef6e4e">
+<!-- @endinject -->
+<script defer src="vendor/lenis.min.js" fetchpriority="high"></script>
+<script type="module" src="js/site.js?v=4b4e121f"></script>
+</body>
+</html>
